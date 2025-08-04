@@ -7,7 +7,7 @@ import { Cpu, Download, HelpCircle } from "lucide-react";
 
 export default function Home() {
   const [processes, setProcesses] = useState<ProcessInput[]>([]);
-  const [selectedAlgorithm, setSelectedAlgorithm] = useState<"fcfs" | "sjf" | "rr" | "priority">("fcfs");
+  const [selectedAlgorithm, setSelectedAlgorithm] = useState<"fcfs" | "sjf" | "sjf_preemptive" | "rr" | "priority" | "priority_preemptive">("fcfs");
   const [timeQuantum, setTimeQuantum] = useState(2);
   const [simulationResult, setSimulationResult] = useState<SimulationOutput | null>(null);
   const [isRunning, setIsRunning] = useState(false);

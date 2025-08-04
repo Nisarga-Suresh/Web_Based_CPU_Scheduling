@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 
 interface VisualizationPanelProps {
   processes: ProcessInput[];
-  selectedAlgorithm: "fcfs" | "sjf" | "rr" | "priority";
+  selectedAlgorithm: "fcfs" | "sjf" | "sjf_preemptive" | "rr" | "priority" | "priority_preemptive";
   timeQuantum: number;
   simulationResult: SimulationOutput | null;
   isRunning: boolean;
@@ -21,15 +21,19 @@ interface VisualizationPanelProps {
 const algorithmDescriptions = {
   fcfs: "Processes are executed in the order they arrive in the ready queue. No preemption occurs.",
   sjf: "The process with the shortest burst time is selected for execution next. Non-preemptive scheduling.",
+  sjf_preemptive: "The process with the shortest remaining time is selected. Can preempt currently running process (SRTF).",
   rr: "Each process gets a fixed time slice (quantum) and processes are executed in a circular queue fashion.",
-  priority: "Processes are selected based on their priority levels. Lower numbers indicate higher priority.",
+  priority: "Processes are selected based on their priority levels. Lower numbers indicate higher priority. Non-preemptive.",
+  priority_preemptive: "Processes are selected based on priority levels. Higher priority processes can preempt lower priority ones.",
 };
 
 const algorithmNames = {
   fcfs: "First Come First Serve (FCFS)",
   sjf: "Shortest Job First (SJF)",
+  sjf_preemptive: "Shortest Remaining Time First (SRTF)",
   rr: "Round Robin (RR)",
   priority: "Priority Scheduling",
+  priority_preemptive: "Priority Scheduling (Preemptive)",
 };
 
 export function VisualizationPanel({

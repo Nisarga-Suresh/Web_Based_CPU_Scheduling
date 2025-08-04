@@ -51,8 +51,10 @@ export function MetricsPanel({ processes, simulationResult }: MetricsPanelProps)
   const algorithmNames = {
     fcfs: "FCFS",
     sjf: "SJF",
+    sjf_preemptive: "SRTF",
     rr: "Round Robin",
     priority: "Priority",
+    priority_preemptive: "Priority (Preemptive)",
   };
 
   return (

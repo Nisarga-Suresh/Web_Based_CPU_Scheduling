@@ -10,12 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 
 interface ProcessInputPanelProps {
   processes: ProcessInput[];
-  selectedAlgorithm: "fcfs" | "sjf" | "rr" | "priority";
+  selectedAlgorithm: "fcfs" | "sjf" | "sjf_preemptive" | "rr" | "priority" | "priority_preemptive";
   timeQuantum: number;
   onAddProcess: (process: ProcessInput) => void;
   onRemoveProcess: (index: number) => void;
   onClearAll: () => void;
-  onAlgorithmChange: (algorithm: "fcfs" | "sjf" | "rr" | "priority") => void;
+  onAlgorithmChange: (algorithm: "fcfs" | "sjf" | "sjf_preemptive" | "rr" | "priority" | "priority_preemptive") => void;
   onTimeQuantumChange: (quantum: number) => void;
 }
 
@@ -60,7 +60,7 @@ export function ProcessInputPanel({
       processId: newProcess.processId,
       arrivalTime: newProcess.arrivalTime,
       burstTime: newProcess.burstTime,
-      ...(selectedAlgorithm === "priority" && { priority: newProcess.priority }),
+      ...((selectedAlgorithm === "priority" || selectedAlgorithm === "priority_preemptive") && { priority: newProcess.priority }),
     };
 
     onAddProcess(processToAdd);
@@ -107,9 +107,11 @@ export function ProcessInputPanel({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="fcfs">First Come First Serve (FCFS)</SelectItem>
-              <SelectItem value="sjf">Shortest Job First (SJF)</SelectItem>
+              <SelectItem value="sjf">Shortest Job First (SJF) - Non-preemptive</SelectItem>
+              <SelectItem value="sjf_preemptive">Shortest Remaining Time First (SRTF) - Preemptive</SelectItem>
               <SelectItem value="rr">Round Robin (RR)</SelectItem>
-              <SelectItem value="priority">Priority Scheduling</SelectItem>
+              <SelectItem value="priority">Priority Scheduling - Non-preemptive</SelectItem>
+              <SelectItem value="priority_preemptive">Priority Scheduling - Preemptive</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -158,7 +160,7 @@ export function ProcessInputPanel({
                 min="1"
               />
             </div>
-            {selectedAlgorithm === "priority" && (
+            {(selectedAlgorithm === "priority" || selectedAlgorithm === "priority_preemptive") && (
               <div>
                 <Label className="text-sm font-medium text-gray-700 mb-1">Priority</Label>
                 <Input
@@ -195,7 +197,7 @@ export function ProcessInputPanel({
                       <span className="font-medium text-gray-900">{process.processId}</span>
                       <div className="text-xs text-gray-500">
                         AT: {process.arrivalTime}, BT: {process.burstTime}
-                        {selectedAlgorithm === "priority" && process.priority && `, Priority: ${process.priority}`}
+                        {(selectedAlgorithm === "priority" || selectedAlgorithm === "priority_preemptive") && process.priority && `, Priority: ${process.priority}`}
                       </div>
                     </div>
                   </div>

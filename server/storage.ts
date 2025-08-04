@@ -17,17 +17,21 @@ export class MemStorage implements IStorage {
         return this.runFCFS(processes);
       case "sjf":
         return this.runSJF(processes);
+      case "sjf_preemptive":
+        return this.runSJFPreemptive(processes);
       case "rr":
         return this.runRoundRobin(processes, timeQuantum || 2);
       case "priority":
         return this.runPriority(processes);
+      case "priority_preemptive":
+        return this.runPriorityPreemptive(processes);
       default:
         throw new Error("Invalid algorithm");
     }
   }
 
   async compareAlgorithms(processes: ProcessInput[]): Promise<Record<string, SimulationOutput>> {
-    const algorithms = ["fcfs", "sjf", "rr", "priority"] as const;
+    const algorithms = ["fcfs", "sjf", "sjf_preemptive", "rr", "priority", "priority_preemptive"] as const;
     const results: Record<string, SimulationOutput> = {};
     
     for (const algorithm of algorithms) {
@@ -182,7 +186,7 @@ export class MemStorage implements IStorage {
         break;
       }
 
-      const processId = readyQueue.shift()!;
+      const processId: string = readyQueue.shift()!;
       const processInfo = processData.get(processId);
       
       if (processInfo.responseTime === -1) {
@@ -291,6 +295,192 @@ export class MemStorage implements IStorage {
       executionSteps.push(`t=${completionTime}: Process ${process.processId} completes`);
 
       currentTime = completionTime;
+    }
+
+    return this.calculateMetrics(results, ganttChart, executionSteps);
+  }
+
+  private runSJFPreemptive(processes: ProcessInput[]): SimulationOutput {
+    const sortedProcesses = [...processes].sort((a, b) => a.arrivalTime - b.arrivalTime);
+    const results = [];
+    const ganttChart = [];
+    const executionSteps = [];
+    const processData = new Map();
+    let currentTime = 0;
+    let processIndex = 0;
+
+    // Initialize process data
+    for (const process of processes) {
+      processData.set(process.processId, {
+        ...process,
+        remainingTime: process.burstTime,
+        responseTime: -1,
+        startTime: -1,
+      });
+    }
+
+    while (processIndex < sortedProcesses.length || Array.from(processData.values()).some(p => p.remainingTime > 0)) {
+      // Add all processes that have arrived
+      while (processIndex < sortedProcesses.length && sortedProcesses[processIndex].arrivalTime <= currentTime) {
+        processIndex++;
+      }
+
+      // Get all processes that have arrived and still have remaining time
+      const availableProcesses = Array.from(processData.values()).filter(
+        p => p.arrivalTime <= currentTime && p.remainingTime > 0
+      );
+
+      if (availableProcesses.length === 0) {
+        if (processIndex < sortedProcesses.length) {
+          currentTime = sortedProcesses[processIndex].arrivalTime;
+          continue;
+        }
+        break;
+      }
+
+      // Select process with shortest remaining time
+      availableProcesses.sort((a, b) => a.remainingTime - b.remainingTime);
+      const currentProcess = availableProcesses[0];
+
+      if (currentProcess.responseTime === -1) {
+        currentProcess.responseTime = currentTime - currentProcess.arrivalTime;
+        currentProcess.startTime = currentTime;
+      }
+
+      // Determine how long to execute (until next process arrives or current process finishes)
+      let executionTime = currentProcess.remainingTime;
+      let nextArrival = Infinity;
+      
+      if (processIndex < sortedProcesses.length) {
+        nextArrival = sortedProcesses[processIndex].arrivalTime;
+        executionTime = Math.min(executionTime, nextArrival - currentTime);
+      }
+
+      const startTime = currentTime;
+      const endTime = currentTime + executionTime;
+
+      ganttChart.push({
+        processId: currentProcess.processId,
+        startTime,
+        endTime,
+      });
+
+      executionSteps.push(`t=${startTime}: Process ${currentProcess.processId} executes for ${executionTime} units (SRTF)`);
+
+      currentProcess.remainingTime -= executionTime;
+      currentTime = endTime;
+
+      if (currentProcess.remainingTime === 0) {
+        const completionTime = currentTime;
+        const turnaroundTime = completionTime - currentProcess.arrivalTime;
+        const waitingTime = turnaroundTime - currentProcess.burstTime;
+
+        results.push({
+          processId: currentProcess.processId,
+          arrivalTime: currentProcess.arrivalTime,
+          burstTime: currentProcess.burstTime,
+          priority: currentProcess.priority,
+          completionTime,
+          turnaroundTime,
+          waitingTime,
+          responseTime: currentProcess.responseTime,
+        });
+
+        executionSteps.push(`t=${completionTime}: Process ${currentProcess.processId} completes`);
+      }
+    }
+
+    return this.calculateMetrics(results, ganttChart, executionSteps);
+  }
+
+  private runPriorityPreemptive(processes: ProcessInput[]): SimulationOutput {
+    const sortedProcesses = [...processes].sort((a, b) => a.arrivalTime - b.arrivalTime);
+    const results = [];
+    const ganttChart = [];
+    const executionSteps = [];
+    const processData = new Map();
+    let currentTime = 0;
+    let processIndex = 0;
+
+    // Initialize process data
+    for (const process of processes) {
+      processData.set(process.processId, {
+        ...process,
+        remainingTime: process.burstTime,
+        responseTime: -1,
+        startTime: -1,
+      });
+    }
+
+    while (processIndex < sortedProcesses.length || Array.from(processData.values()).some(p => p.remainingTime > 0)) {
+      // Add all processes that have arrived
+      while (processIndex < sortedProcesses.length && sortedProcesses[processIndex].arrivalTime <= currentTime) {
+        processIndex++;
+      }
+
+      // Get all processes that have arrived and still have remaining time
+      const availableProcesses = Array.from(processData.values()).filter(
+        p => p.arrivalTime <= currentTime && p.remainingTime > 0
+      );
+
+      if (availableProcesses.length === 0) {
+        if (processIndex < sortedProcesses.length) {
+          currentTime = sortedProcesses[processIndex].arrivalTime;
+          continue;
+        }
+        break;
+      }
+
+      // Select process with highest priority (lowest number)
+      availableProcesses.sort((a, b) => (a.priority || 999) - (b.priority || 999));
+      const currentProcess = availableProcesses[0];
+
+      if (currentProcess.responseTime === -1) {
+        currentProcess.responseTime = currentTime - currentProcess.arrivalTime;
+        currentProcess.startTime = currentTime;
+      }
+
+      // Determine how long to execute (until next process arrives or current process finishes)
+      let executionTime = currentProcess.remainingTime;
+      let nextArrival = Infinity;
+      
+      if (processIndex < sortedProcesses.length) {
+        nextArrival = sortedProcesses[processIndex].arrivalTime;
+        executionTime = Math.min(executionTime, nextArrival - currentTime);
+      }
+
+      const startTime = currentTime;
+      const endTime = currentTime + executionTime;
+
+      ganttChart.push({
+        processId: currentProcess.processId,
+        startTime,
+        endTime,
+      });
+
+      executionSteps.push(`t=${startTime}: Process ${currentProcess.processId} executes for ${executionTime} units (Priority: ${currentProcess.priority || 'N/A'}, Preemptive)`);
+
+      currentProcess.remainingTime -= executionTime;
+      currentTime = endTime;
+
+      if (currentProcess.remainingTime === 0) {
+        const completionTime = currentTime;
+        const turnaroundTime = completionTime - currentProcess.arrivalTime;
+        const waitingTime = turnaroundTime - currentProcess.burstTime;
+
+        results.push({
+          processId: currentProcess.processId,
+          arrivalTime: currentProcess.arrivalTime,
+          burstTime: currentProcess.burstTime,
+          priority: currentProcess.priority,
+          completionTime,
+          turnaroundTime,
+          waitingTime,
+          responseTime: currentProcess.responseTime,
+        });
+
+        executionSteps.push(`t=${completionTime}: Process ${currentProcess.processId} completes`);
+      }
     }
 
     return this.calculateMetrics(results, ganttChart, executionSteps);

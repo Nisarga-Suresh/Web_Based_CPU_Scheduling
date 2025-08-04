@@ -42,7 +42,7 @@ export const processInputSchema = z.object({
 });
 
 export const simulationRequestSchema = z.object({
-  algorithm: z.enum(["fcfs", "sjf", "rr", "priority"]),
+  algorithm: z.enum(["fcfs", "sjf", "sjf_preemptive", "rr", "priority", "priority_preemptive"]),
   timeQuantum: z.number().min(1).optional(),
   processes: z.array(processInputSchema),
 });

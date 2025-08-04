@@ -30,9 +30,11 @@ Preferred communication style: Simple, everyday language.
 ### Simulation Engine
 - **Algorithms Implemented**:
   - First Come First Serve (FCFS)
-  - Shortest Job First (SJF)
+  - Shortest Job First (SJF) - Non-preemptive
+  - Shortest Remaining Time First (SRTF) - Preemptive SJF
   - Round Robin (RR) with configurable time quantum
-  - Priority Scheduling
+  - Priority Scheduling - Non-preemptive
+  - Priority Scheduling - Preemptive
 - **Output Metrics**: Completion time, turnaround time, waiting time, response time, and averages
 - **Visualization Data**: Gantt chart entries and execution step logs
 
