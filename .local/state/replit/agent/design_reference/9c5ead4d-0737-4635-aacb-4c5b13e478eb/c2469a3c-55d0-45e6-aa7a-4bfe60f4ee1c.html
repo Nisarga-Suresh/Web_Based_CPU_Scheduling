@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPU Scheduling Algorithms Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1976D2',
+                        secondary: '#388E3C',
+                        accent: '#FF9800',
+                        warning: '#F57C00',
+                        error: '#D32F2F'
+                    },
+                    fontFamily: {
+                        'inter': ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-inter">
+    <!-- @COMPONENT: Header -->
+    <header class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-primary text-white p-2 rounded-lg">
+                        <i class="fas fa-microchip text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-semibold text-gray-900">CPU Scheduling Simulator</h1>
+                        <p class="text-sm text-gray-500">Interactive Algorithm Visualization</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button data-event="click:exportResults" class="text-gray-600 hover:text-primary transition-colors">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button data-event="click:showHelp" class="text-gray-600 hover:text-primary transition-colors">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+    <!-- @END_COMPONENT: Header -->
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- @COMPONENT: ProcessInputPanel -->
+            <div class="lg:col-span-4">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-gray-900">Process Configuration</h2>
+                        <button data-event="click:clearAll" class="text-sm text-error hover:text-red-700 transition-colors">
+                            <i class="fas fa-trash-alt mr-1"></i> Clear All
+                        </button>
+                    </div>
+
+                    <!-- Algorithm Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Scheduling Algorithm</label>
+                        <select data-bind="selectedAlgorithm" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            <option value="fcfs">First Come First Serve (FCFS)</option>
+                            <option value="sjf">Shortest Job First (SJF)</option>
+                            <option value="rr">Round Robin (RR)</option>
+                            <option value="priority">Priority Scheduling</option>
+                        </select>
+                    </div>
+
+                    <!-- Time Quantum for Round Robin -->
+                    <div class="mb-6" data-show="selectedAlgorithm === 'rr'">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Time Quantum</label>
+                        <input type="number" data-bind="timeQuantum" value="2" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+
+                    <!-- Process Input Form -->
+                    <div class="space-y-4 mb-6">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Process ID</label>
+                                <input type="text" data-bind="newProcess.id" placeholder="P1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Arrival Time</label>
+                                <input type="number" data-bind="newProcess.arrivalTime" placeholder="0" min="0" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Burst Time</label>
+                                <input type="number" data-bind="newProcess.burstTime" placeholder="5" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                            <div data-show="selectedAlgorithm === 'priority'">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Priority</label>
+                                <input type="number" data-bind="newProcess.priority" placeholder="1" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button data-event="click:addProcess" class="w-full bg-primary text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        <i class="fas fa-plus mr-2"></i>Add Process
+                    </button>
+
+                    <!-- Process List -->
+                    <div class="mt-6">
+                        <h3 class="text-sm font-medium text-gray-700 mb-3">Added Processes</h3>
+                        <div class="space-y-2" data-mock="true">
+                            <!-- @MAP: processes.map(process => ( -->
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-gray-400 rounded-full"></div>
+                                    <div>
+                                        <span class="font-medium text-gray-900" data-bind="process.id">P1</span>
+                                        <div class="text-xs text-gray-500">
+                                            AT: <span data-bind="process.arrivalTime">0</span>, 
+                                            BT: <span data-bind="process.burstTime">5</span>
+                                            <span data-show="selectedAlgorithm === 'priority'">, Priority: <span data-bind="process.priority">1</span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button data-event="click:removeProcess" class="text-error hover:text-red-700 transition-colors">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <!-- @END_MAP )) -->
+                            
+                            <!-- Sample processes for mockup -->
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-secondary rounded-full"></div>
+                                    <div>
+                                        <span class="font-medium text-gray-900">P2</span>
+                                        <div class="text-xs text-gray-500">AT: 1, BT: 3</div>
+                                    </div>
+                                </div>
+                                <button class="text-error hover:text-red-700 transition-colors">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-3 h-3 bg-accent rounded-full"></div>
+                                    <div>
+                                        <span class="font-medium text-gray-900">P3</span>
+                                        <div class="text-xs text-gray-500">AT: 2, BT: 8</div>
+                                    </div>
+                                </div>
+                                <button class="text-error hover:text-red-700 transition-colors">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: ProcessInputPanel -->
+
+            <!-- @COMPONENT: VisualizationPanel -->
+            <div class="lg:col-span-8">
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold text-gray-900">Algorithm Visualization</h2>
+                        <div class="flex items-center space-x-3">
+                            <button data-event="click:stepExecution" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-lg transition-colors text-sm">
+                                <i class="fas fa-step-forward mr-1"></i> Step
+                            </button>
+                            <button data-event="click:runSimulation" class="bg-primary hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors font-medium">
+                                <i class="fas fa-play mr-2"></i>Run Simulation
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Algorithm Description -->
+                    <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <h3 class="font-medium text-blue-900 mb-2">
+                            <i class="fas fa-info-circle mr-2"></i>First Come First Serve (FCFS)
+                        </h3>
+                        <p class="text-sm text-blue-800" data-bind="algorithmDescription">
+                            Processes are executed in the order they arrive in the ready queue. No preemption occurs.
+                        </p>
+                    </div>
+
+                    <!-- Gantt Chart Visualization -->
+                    <div class="mb-6">
+                        <h3 class="font-medium text-gray-900 mb-3">Gantt Chart</h3>
+                        <div class="border border-gray-200 rounded-lg p-4 bg-gray-50 min-h-32">
+                            <!-- @FUNCTIONALITY: This should implement interactive Gantt chart using canvas or SVG -->
+                            <div class="flex items-center space-x-1 mb-4" data-mock="true">
+                                <div class="bg-blue-500 text-white px-3 py-2 text-sm font-medium rounded">P1</div>
+                                <div class="bg-green-500 text-white px-3 py-2 text-sm font-medium rounded">P2</div>
+                                <div class="bg-orange-500 text-white px-3 py-2 text-sm font-medium rounded">P3</div>
+                            </div>
+                            <div class="flex items-center text-xs text-gray-600 space-x-8">
+                                <span>0</span><span>5</span><span>8</span><span>16</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Process Queue Status -->
+                    <div class="mb-6">
+                        <h3 class="font-medium text-gray-900 mb-3">Queue Status</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+                                <h4 class="font-medium text-yellow-900 mb-2">
+                                    <i class="fas fa-clock mr-2"></i>Ready Queue
+                                </h4>
+                                <div class="space-y-1" data-mock="true">
+                                    <div class="text-sm text-yellow-800">P2, P3</div>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                                <h4 class="font-medium text-green-900 mb-2">
+                                    <i class="fas fa-play-circle mr-2"></i>Running
+                                </h4>
+                                <div class="text-sm text-green-800" data-mock="true">P1</div>
+                            </div>
+                            <div class="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                <h4 class="font-medium text-gray-900 mb-2">
+                                    <i class="fas fa-check-circle mr-2"></i>Completed
+                                </h4>
+                                <div class="text-sm text-gray-600" data-mock="true">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Execution Timeline -->
+                    <div>
+                        <h3 class="font-medium text-gray-900 mb-3">Execution Timeline</h3>
+                        <div class="bg-gray-50 rounded-lg p-4 max-h-40 overflow-y-auto">
+                            <div class="space-y-2 text-sm" data-mock="true">
+                                <!-- @MAP: executionSteps.map(step => ( -->
+                                <div class="flex items-center space-x-3 text-gray-700">
+                                    <span class="text-blue-600 font-mono">t=0:</span>
+                                    <span>Process P1 starts execution</span>
+                                </div>
+                                <div class="flex items-center space-x-3 text-gray-700">
+                                    <span class="text-blue-600 font-mono">t=5:</span>
+                                    <span>Process P1 completes, P2 starts</span>
+                                </div>
+                                <div class="flex items-center space-x-3 text-gray-700">
+                                    <span class="text-blue-600 font-mono">t=8:</span>
+                                    <span>Process P2 completes, P3 starts</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: VisualizationPanel -->
+        </div>
+
+        <!-- @COMPONENT: MetricsPanel -->
+        <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-6">Process Metrics</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">Process</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">AT</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">BT</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">CT</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">TAT</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">WT</th>
+                                <th class="text-left py-3 px-2 font-medium text-gray-700">RT</th>
+                            </tr>
+                        </thead>
+                        <tbody data-mock="true">
+                            <!-- @MAP: processMetrics.map(metric => ( -->
+                            <tr class="border-b border-gray-100">
+                                <td class="py-3 px-2 font-medium text-gray-900" data-bind="metric.processId">P1</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.arrivalTime">0</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.burstTime">5</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.completionTime">5</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.turnaroundTime">5</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.waitingTime">0</td>
+                                <td class="py-3 px-2 text-gray-600" data-bind="metric.responseTime">0</td>
+                            </tr>
+                            <!-- @END_MAP )) -->
+                            <tr class="border-b border-gray-100">
+                                <td class="py-3 px-2 font-medium text-gray-900">P2</td>
+                                <td class="py-3 px-2 text-gray-600">1</td>
+                                <td class="py-3 px-2 text-gray-600">3</td>
+                                <td class="py-3 px-2 text-gray-600">8</td>
+                                <td class="py-3 px-2 text-gray-600">7</td>
+                                <td class="py-3 px-2 text-gray-600">4</td>
+                                <td class="py-3 px-2 text-gray-600">4</td>
+                            </tr>
+                            <tr class="border-b border-gray-100">
+                                <td class="py-3 px-2 font-medium text-gray-900">P3</td>
+                                <td class="py-3 px-2 text-gray-600">2</td>
+                                <td class="py-3 px-2 text-gray-600">8</td>
+                                <td class="py-3 px-2 text-gray-600">16</td>
+                                <td class="py-3 px-2 text-gray-600">14</td>
+                                <td class="py-3 px-2 text-gray-600">6</td>
+                                <td class="py-3 px-2 text-gray-600">6</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 text-xs text-gray-500">
+                    <p>AT: Arrival Time, BT: Burst Time, CT: Completion Time</p>
+                    <p>TAT: Turnaround Time, WT: Waiting Time, RT: Response Time</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-6">Performance Summary</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <div class="text-2xl font-bold text-blue-900" data-bind="averageTurnaroundTime" data-mock="true">8.67</div>
+                        <div class="text-sm text-blue-700">Avg Turnaround Time</div>
+                    </div>
+                    <div class="p-4 bg-green-50 rounded-lg border border-green-200">
+                        <div class="text-2xl font-bold text-green-900" data-bind="averageWaitingTime" data-mock="true">3.33</div>
+                        <div class="text-sm text-green-700">Avg Waiting Time</div>
+                    </div>
+                    <div class="p-4 bg-orange-50 rounded-lg border border-orange-200">
+                        <div class="text-2xl font-bold text-orange-900" data-bind="averageResponseTime" data-mock="true">3.33</div>
+                        <div class="text-sm text-orange-700">Avg Response Time</div>
+                    </div>
+                    <div class="p-4 bg-purple-50 rounded-lg border border-purple-200">
+                        <div class="text-2xl font-bold text-purple-900" data-bind="cpuUtilization" data-mock="true">100%</div>
+                        <div class="text-sm text-purple-700">CPU Utilization</div>
+                    </div>
+                </div>
+
+                <!-- Algorithm Comparison -->
+                <div class="mt-6">
+                    <h3 class="font-medium text-gray-900 mb-3">Algorithm Comparison</h3>
+                    <button data-event="click:compareAlgorithms" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-4 rounded-lg transition-colors font-medium">
+                        <i class="fas fa-chart-bar mr-2"></i>Compare All Algorithms
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: MetricsPanel -->
+
+        <!-- @COMPONENT: ComparisonModal (Hidden by default) -->
+        <div class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden" data-show="showComparison" data-event="click:closeComparison">
+            <div class="flex items-center justify-center min-h-screen px-4">
+                <div class="bg-white rounded-xl shadow-xl max-w-4xl w-full max-h-screen overflow-y-auto" data-event="click:stopPropagation">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-xl font-semibold text-gray-900">Algorithm Comparison</h2>
+                            <button data-event="click:closeComparison" class="text-gray-400 hover:text-gray-600 transition-colors">
+                                <i class="fas fa-times text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <thead>
+                                    <tr class="border-b border-gray-200">
+                                        <th class="text-left py-3 px-4 font-medium text-gray-700">Algorithm</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-700">Avg TAT</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-700">Avg WT</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-700">Avg RT</th>
+                                        <th class="text-left py-3 px-4 font-medium text-gray-700">CPU Util.</th>
+                                    </tr>
+                                </thead>
+                                <tbody data-mock="true">
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-3 px-4 font-medium text-gray-900">FCFS</td>
+                                        <td class="py-3 px-4 text-gray-600">8.67</td>
+                                        <td class="py-3 px-4 text-gray-600">3.33</td>
+                                        <td class="py-3 px-4 text-gray-600">3.33</td>
+                                        <td class="py-3 px-4 text-gray-600">100%</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100 bg-green-50">
+                                        <td class="py-3 px-4 font-medium text-gray-900">SJF</td>
+                                        <td class="py-3 px-4 text-gray-600">6.33</td>
+                                        <td class="py-3 px-4 text-gray-600">1.00</td>
+                                        <td class="py-3 px-4 text-gray-600">1.00</td>
+                                        <td class="py-3 px-4 text-gray-600">100%</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-3 px-4 font-medium text-gray-900">Round Robin</td>
+                                        <td class="py-3 px-4 text-gray-600">9.67</td>
+                                        <td class="py-3 px-4 text-gray-600">4.33</td>
+                                        <td class="py-3 px-4 text-gray-600">2.00</td>
+                                        <td class="py-3 px-4 text-gray-600">100%</td>
+                                    </tr>
+                                    <tr class="border-b border-gray-100">
+                                        <td class="py-3 px-4 font-medium text-gray-900">Priority</td>
+                                        <td class="py-3 px-4 text-gray-600">7.33</td>
+                                        <td class="py-3 px-4 text-gray-600">2.00</td>
+                                        <td class="py-3 px-4 text-gray-600">2.00</td>
+                                        <td class="py-3 px-4 text-gray-600">100%</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: ComparisonModal -->
+    </div>
+
+    <script>
+        (function() {
+            // TODO: Implement business logic, API calls, and state management
+            
+            // Mock state for demonstration
+            let state = {
+                processes: [],
+                selectedAlgorithm: 'fcfs',
+                timeQuantum: 2,
+                isRunning: false,
+                executionSteps: [],
+                metrics: {}
+            };
+
+            // Event listeners for UI interactions
+            document.addEventListener('click', function(e) {
+                const target = e.target.closest('[data-event]');
+                if (!target) return;
+
+                const event = target.getAttribute('data-event');
+                
+                switch(event) {
+                    case 'click:addProcess':
+                        console.log('Add process clicked');
+                        // TODO: Implement add process logic
+                        break;
+                    case 'click:removeProcess':
+                        console.log('Remove process clicked');
+                        // TODO: Implement remove process logic
+                        break;
+                    case 'click:runSimulation':
+                        console.log('Run simulation clicked');
+                        // TODO: Implement simulation logic
+                        break;
+                    case 'click:stepExecution':
+                        console.log('Step execution clicked');
+                        // TODO: Implement step-by-step execution
+                        break;
+                    case 'click:compareAlgorithms':
+                        console.log('Compare algorithms clicked');
+                        // TODO: Show comparison modal
+                        break;
+                    case 'click:exportResults':
+                        console.log('Export results clicked');
+                        // TODO: Implement export functionality
+                        break;
+                    case 'click:clearAll':
+                        console.log('Clear all clicked');
+                        // TODO: Clear all processes
+                        break;
+                }
+            });
+
+            // Form validation
+            function validateProcessInput(process) {
+                // TODO: Implement validation logic
+                return true;
+            }
+
+            console.log('CPU Scheduling Simulator initialized');
+        })();
+    </script>
+</body>
+</html>
